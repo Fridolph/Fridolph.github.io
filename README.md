@@ -169,3 +169,7 @@ npm run preview   # 预览 dist/
 日常在 `dev` 开发，PR 合并到 `main` 后由 GitHub Actions 发布 Pages，并同步一份静态镜像到 ECS 的 `/home/fys-pages`；`dev` 与 PR 只跑 `npm run verify`。详细的分支、发布、内容校对和回滚步骤见 [维护说明](docs/maintenance.md)。
 
 ECS 同步使用仓库的 Actions secrets：`SERVER_IP`、`SERVER_USER`、`SSH_PRIVATE_KEY`（必需），`SERVER_PORT`（可选，默认 `22`）。缺少必需 secret 时，`deploy-ecs` 作业会被跳过并在运行日志里给出 warning，GitHub Pages 照常发布；配好 secret 后，之后每次推送 `main` 都会自动同步 `/home/fys-pages`。如需先在本机手动部署，可运行 `npm run deploy:ecs`（先构建再 `rsync --delete`）；加 `-- --dry-run` 只校验配置和构建产物，加 `-- --skip-build` 复用已有 `dist/`。该脚本只同步文件，ECS 上由 Nginx 等服务器配置把站点根目录指向 `/home/fys-pages`。
+
+### 独立域名（ECS Nginx）
+
+`fridolph.top` / `www.fridolph.top` 由 ECS 上独立的 `/etc/nginx/conf.d/fridolph-top-home.conf` 直接提供 `/home/fys-pages`，与 GitHub Pages 发布及 `blog`、`resume` 等站点互不改写。DNS 的 A 记录指向 ECS 后，在 Actions 手动运行 **Deploy homepage** 并设置 `setup_home_domains=true`：`homepage_hosts=both`（默认）接管根域名和 `www`；若 `www` 尚未就绪，可先用 `homepage_hosts=apex-only`，等其 A 记录生效后再用 `both` 补齐。工作流会预检所选项、备份配置、用 `certbot` webroot 签发/扩展 ECDSA 证书，并检查 HTTP→HTTPS、HTTPS 页面和 `renew --dry-run`。ECS 的 Nginx 当前未由 systemd 托管，脚本会向运行中的 master 进程发送 HUP 重载。

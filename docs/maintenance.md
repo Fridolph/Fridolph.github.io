@@ -48,6 +48,24 @@ Secret 名称与博客的 ECS 工作流保持一致。缺少任意一个必需 s
 
 若发布失败，现有的成功部署会继续提供服务。需要回滚时优先在 `main` 上 `git revert` 对应合并提交并重新发布，不强推覆盖分支历史。
 
+### 独立域名（`fridolph.top` / `www.fridolph.top`）
+
+两个域名的 DNS A 记录都指向 ECS 后，在 Actions 手动运行 `Deploy homepage`，并设置 `setup_home_domains=true`：
+
+- `homepage_hosts=both`（默认）：同时配置根域名和 `www`，签发/扩展覆盖两者的 ECDSA 证书。
+- `homepage_hosts=apex-only`：仅根域名的 DNS 就绪时先切根域名；不要把它当作最终状态。`www` 的 A 记录生效后，用 `both` 再跑一次，`certbot --expand` 会把 `www` 加进同一张证书。
+
+对应命令：
+
+```bash
+gh workflow run pages.yml --ref main \
+  -f setup_home_domains=true -f homepage_hosts=both
+```
+
+`scripts/setup-home-domains.sh` 只管理 `/etc/nginx/conf.d/fridolph-top-home.conf` 与证书名 `fridolph.top`，会先检查其他配置是否已占用目标 `server_name`；备份放在 ECS 的 `/root/homepage-domains-backup-<UTC>/`。切换流程为：临时 HTTP 站点 → `certbot certonly --webroot -w /home/fys-pages` → 写入 HTTPS 配置 → 通过回环 `--resolve` 检查 HTTP 301、HTTPS 200、注册页和 `renew --dry-run`。旧 `fridolph.top` 证书的 `authenticator = nginx` 已由脚本改为 webroot；不要回退到旧配置方式。当前 ECS 的 Nginx 未由 systemd 托管，也没有 `/run/nginx.pid`，脚本会查找 `nginx: master process` 主进程并发送 HUP，短暂等待后再做验证。
+
+本流程不入库、也不要求把私钥写进仓库；它复用 `SERVER_IP`、`SERVER_USER`、`SSH_PRIVATE_KEY`、`SERVER_PORT` 这几个仓库 secrets。修改 Nginx 配置前必须确认目标域名已指向 ECS；否则 Let's Encrypt 的 HTTP-01 校验不会通过。
+
 ## 修改内容
 
 ### 1. Header 与首屏
