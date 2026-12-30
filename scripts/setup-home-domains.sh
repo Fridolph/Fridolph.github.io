@@ -56,22 +56,38 @@ rollback_site_conf() {
     rm -f "$SITE_CONF"
   fi
   if nginx -t >/dev/null 2>&1; then
-    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
-      systemctl reload nginx || true
-    else
-      nginx -s reload || true
-    fi
+    reload_nginx >/dev/null 2>&1 || true
   fi
 }
 
+find_nginx_master() {
+  local pidfile=""
+  local pid=""
+  for pidfile in /run/nginx.pid /var/run/nginx.pid; do
+    if [[ -s "$pidfile" ]]; then
+      pid="$(tr -d '[:space:]' < "$pidfile")"
+      if [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null; then
+        printf '%s\n' "$pid"
+        return 0
+      fi
+    fi
+  done
+  pid="$(ps -eww -o pid=,args= | awk '/[n]ginx: master process/ { print $1; exit }')"
+  [[ -n "$pid" ]] || return 1
+  printf '%s\n' "$pid"
+}
+
 reload_nginx() {
+  local master_pid=""
   nginx -t
   if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
     systemctl reload nginx
   else
-    log "Nginx 未由 systemd 托管，改用 nginx -s reload"
-    nginx -s reload
+    master_pid="$(find_nginx_master)" || die "找不到正在运行的 Nginx 主进程，无法重载"
+    log "Nginx 未由 systemd 托管，向主进程 ${master_pid} 发送 HUP 重载"
+    kill -HUP "$master_pid"
   fi
+  sleep 1
 }
 
 write_http_conf() {
