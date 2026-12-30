@@ -1,139 +1,172 @@
-# 个人主页维护与发布
+# 个人履历主页 · 维护与发布
 
-主页地址：https://fridolph.github.io/ 。源码和发布都留在本仓库，与 `fridolph-platform` 和 `fridolph-blog` 独立。
+线上地址：https://fridolph.github.io/ 。源码、内容与发布都留在本仓库，与技术博客 `fridolph-blog`、传统智慧研读 `Dao`、在线简历 `my-resume` 相互独立。首页只负责介绍与导流，不复制那些站点的完整内容。
 
-## 分支职责
+## 维护原则
 
-- `dev`：仓库默认分支，也是日常开发分支。推送后仅运行类型检查和静态构建，不发布线上站点。
-- `main`：发布分支。通过 `dev → main` Pull Request 合并后，构建 `dist/` 并用 GitHub Pages 官方 Actions 发布。
-- 历史 `master` 分支保留，不参与新流程。
+- **先介绍，后外链。** 顶部是五个页内锚点；站外入口只出现在对应介绍区内，不在导航里直接跳走。
+- **内容与展示分离。** 日常改文字、项目、文章、链接只改 `src/data/`；模板只负责渲染与转义。
+- **静态、轻量、可访问。** 不引入运行时框架、WebGL、远程字体或 CDN；正文在构建时预渲染，交互只是增强。
 
-`dev` 不直接发布；在 `dev` 手动运行发布工作流也会被分支条件跳过。开发完成后提交并推送 `dev`，创建目标为 `main` 的 PR，确认检查通过后再合并。
+## 分支与发布
+
+- `dev` 是默认分支与日常开发分支。推送后由 `.github/workflows/check.yml` 运行 `npm run verify`，不发布站点。
+- `main` 是发布分支。合并后由 `.github/workflows/pages.yml` 重新安装依赖、运行同一套验证，再发布 `dist/` 到 GitHub Pages。
+- 历史 `master` 保留，不参与新流程。
+
+标准节奏：
 
 ```sh
 git switch dev
+git pull --ff-only
 npm ci
 npm run dev
-npm run build
+npm run verify
+git add -A
+git commit -m "feat: rebuild homepage as a personal dossier"
+git push origin dev
+```
+
+然后在 GitHub 创建目标为 `main` 的 Pull Request，检查通过后合并；维护者也可以按需在本地把 `dev` 正常合并进 `main` 后直接推送，仍会经过同一个发布工作流。线上设置保持 **Settings → Pages → Build and deployment → Source = GitHub Actions**；域名保持为空，继续使用 `fridolph.github.io`。不要把仓库切回“从分支部署”，否则 Vite 的源文件和入口脚本会被直接当作静态页面，无法正确构建。
+
+若发布失败，现有的成功部署会继续提供服务。需要回滚时优先在 `main` 上 `git revert` 对应合并提交并重新发布，不强推覆盖分支历史。
+
+## 修改内容
+
+### 1. Header 与首屏
+
+导航与个人信息位于 `src/data/site.ts`：
+
+```ts
+export const navItems: NavItem[] = [
+  { id: "projects", label: "个人项目集" },
+  { id: "blog", label: "技术博客" },
+  { id: "writing", label: "写作研究" },
+  { id: "hobbies", label: "兴趣爱好" },
+  { id: "about", label: "关于我" },
+];
+```
+
+- 改栏目名称：只改 `label`。Header 仍只放品牌、这五项和主题切换按钮（手机端另有菜单按钮），不放简历、GitHub 等外部按钮。
+- 改顺序：调整数组顺序即可；导航、手机菜单与滚动高亮共用这份数据。
+- 改锚点：`id` 必须与 `src/sections/` 中对应 `<section>` 的 `id` 和 `src/data/site.ts` 中的栏目数据保持一致；`projects`、`blog`、`writing`、`hobbies`、`about` 五个 id 是当前页面的结构约定。
+- 改品牌字样与菜单结构：模板在 `src/sections/header.ts`；改结构时保留 `data-menu-toggle`、`aria-expanded`、`aria-controls` 等导航脚本钩子，或同步修改 `src/interactions/navigation.ts`。
+- 桌面 Header 是一个三列单行 Grid：品牌、居中导航、操作按钮。三块内容都必须保持 `grid-row: 1`；如果漏写，浏览器会把导航自动排到第二行，视觉上就像 Header 突然变高、内容不居中（见 `src/styles/header.css`）。
+- 改姓名、头衔、坐标、邮箱、年份、首屏标题、简介与头像：全部在 `src/data/site.ts` 的 `profile`；首屏简介是两句话的数组，分别渲染为两行，方便手机端在句号处换行。头像放 `public/avatar.jpg`（或同步改路径），替换时请注意年龄与清晰度，建议方形 ≥ 640px。
+- 首页社交链接在 `primaryLinks`，`index.html` 的 Open Graph、JSON-LD 与分享图需要同步更新。
+- 工信部备案号与查询链接在 `src/data/site.ts` 的 `icpRecord`，由页脚统一渲染，新窗口打开；改备案信息时只改这里。
+
+### 2. 个人项目集
+
+`src/data/projects.ts` 是唯一数据源。数组第一项中带 `featured: true` 的项目会渲染成通栏主卡片（当前是 `my-resume`），其余项目两列排布；移动端自动转为单列。`architecture` 只作用于主卡片的 Monorepo 架构蓝图板，颜色随主题 token 切换。
+
+新增或替换项目的步骤：
+
+1. 复制一个完整的项目对象，保持字段齐全：`id`、`index`、`name`、`kind`、`tagline`、`description`、`tags`、`links`。需要主卡视觉时补 `featured: true` 和 `architecture`。
+2. `id` 保持唯一；`index` 是展示编号，不参与排序。
+3. `links` 每项为 `{ label, href }`；只用 `https://` 链接，没有链接的项目不要写空数组入口。
+4. 检查项目简介是否仍然真实：技术栈以仓库当前现状为准，不把计划写成已上线功能。
+5. `npm test` 会检查项目数据完整性、外链安全协议与新窗口提示；`npm run verify` 会再检查类型与构建产物。
+
+### 3. 技术博客、写作研究
+
+全部在 `src/data/writing.ts`：
+
+- `blog`：栏目介绍语、写作自述、主题清单与“阅读技术博客” CTA。
+- `selectedReadings`：三篇近期文章，包含日期、分类、标题和完整文章 URL。日期是展示字符串，不参与排序；文章更新后直接替换，尽量避免把 stale 的“近期”留在页面上。
+- `writing.dao`：Dao 卡片所有文案、标签与入口。
+- `writing.columns`：知乎专栏三项，分别保留标题、描述与专栏 URL。不要在首页显示阅读量、关注数这类会过期的数字。
+- 大标题中的 `\n` 是**指定断行**，比如 `"在旧典里，\n练习今天的思考。"`。不要为了凑两行随便在词组中间断字；标题样式带有 `text-wrap: balance`，移动端会自然重排。
+
+### 4. 兴趣爱好、关于我
+
+- `src/data/life.ts`：六项兴趣的对象数组（序号、中文名、英文小标、一句描述、`image`、`imageAlt`）。没有造分数、奖项、旅行地名或书目。`image` 留空时显示内置的主题适配占位；后续只需把真实照片上传到 OSS 并填入 HTTPS 地址，模板会自动渲染懒加载图片，加载失败则回到占位，不必改代码。
+- 配图建议横图 **1600×1000 / 16:10**，主体在中间，四角不要压关键信息；`object-fit: cover` 会自动裁切。图片是可选字段，`imageAlt` 写给读屏用户。对应样式集中在 `src/styles/sections.css` 的 `.hobby__media` / `.hobby__image` / `.hobby__placeholder`。
+- `src/data/about.ts`：个人自述段落、座右铭、经历时间线、教育经历和四组能力地图。
+- 经历按时间倒序展示，每条包含 `period`、`role`、`company`、`field`。教育信息与能力地图同理，尽量用可核对的名称与技术栈。
+- 写作内容只做反思性描述，不修改 email 等联系信息来源；邮箱在 `src/data/site.ts`，当前是公开在旧简历中的邮箱。若希望减少公开暴露，替换为联系表单或移除邮箱 CTA，并同步 `index.html` 的 JSON-LD。
+
+## 样式与设计 Token
+
+先看 `src/styles/tokens.css`。浅色是默认经典白主题，`:root[data-theme="dark"]` 只覆盖颜色、渐变和阴影，不改布局：
+
+```css
+--bg: #f6f8fc;                    /* 浅色页面底色 */
+--surface: #ffffff;               /* 卡片 / 浮层白 */
+--ink: #17233c;                   /* 主文字，不用纯黑 */
+--ink-2: #46546a;                 /* 次要正文 */
+--ink-3: #5f6d83;                 /* 12px 注释，仍满足 AA */
+--accent: #2f6bf5;                /* 浅色唯一主强调色 */
+--gradient-accent: linear-gradient(135deg, #2f63d9, #2150c7 52%, #3448bc);
+--title-gradient: linear-gradient(110deg, #245bdc, #1c5fc0 48%, #0e7575);
+```
+
+- **只有五档字号**：`--text-slogan: 32px`（仅首屏 slogan 使用）、`--text-title: 22px`、`--text-subtitle: 16px`、`--text-body: 14px`、`--text-caption: 12px`。新增模块时直接引用这些 token，不再引入第 6 档字号。
+- `src/styles/base.css`：reset、根字号、排版、焦点、跳过链接与通用容器。
+- `src/styles/components.css`：`.tag`（六种语义色：blue / teal / violet / amber / rose / slate，带 5px 色块）与 `.button`（primary / secondary / quiet / icon 四种变体）。模板层通过 `src/components/tag.ts` 的 `Tag` / `TagList` 和 `src/components/button.ts` 的 `Button` / `ExternalButton` / `MailButton` 调用，业务段不要直接拼按钮或标签 HTML。
+- `src/styles/header.css`：Header、桌面居中导航、主题切换按钮与基础站内导航样式。
+- `src/styles/hero.css`：首屏、名片卡、资料标签与首屏装饰。
+- `src/styles/sections.css`：各内容区与卡片；响应式覆盖集中在 `src/styles/responsive.css`。`src/styles/index.css` 只负责按顺序汇总。
+- 字体只用本机无衬线 / 等宽栈（Inter / SF Pro Text / 苹方 / 微软雅黑；代码性小字用 SF Mono / Cascadia Code），没有下载字体，也没有渲染阻塞的外部请求。深色下不改变字族或字号，只改 token 驱动的文字与背景色。
+- 改主题色只改 `tokens.css` 的两组变量；改完重新核对对比度。当前核对过的关键比值：浅色 `--ink-3` 对 `--bg` 为 4.94，六个 Tag 为 5.53–7.00，白色按钮字对主渐变两端为 5.37–7.50；深色 `--ink-3` 对 `--surface` 为 6.63，`--accent-ink` 对 `--surface` 为 9.97。标题渐变只用于 22px 及以上的粗体大标题，当前色值也满足普通文字的 4.5:1。
+- 主题行为在 `src/interactions/theme.ts` + `index.html` 的同步小脚本：先读 `localStorage["fridolph-theme"]`（`light` / `dark`），未保存时跟随 `prefers-color-scheme`；手动选择会保存，并覆盖后续系统变化；存储不可用时静默降级为本次页面有效；同步 `data-theme`、`color-scheme`、`meta[name="theme-color"]` 与按钮文案。`theme-transition` 类只在手动切换且未开启减少动效时临时加上 280ms。
+- 改卡片结构或栏目顺序后，至少检查 1440px、820px、390px、320px 四种宽度，浅色与深色两套主题，键盘焦点与减少动效偏好。兴趣爱好在 1440px 为三列、≤780px 为两列、≤600px 为单列，封面始终 16:10。桌面 Header 在 ≤960px 切为品牌 + 主题按钮 + 菜单按钮；菜单面板使用绝对定位并铺满两侧 `--gutter`，需要保留 `justify-self: stretch`，否则作为 grid 子项会被内容宽度收缩。
+
+### 分享封面与 SEO
+
+- `public/og-cover.png` 是 1200×630 的社交分享封面，内容需与首页标题风格一致。换标题或品牌时记得替换它，`index.html` 中的 `og:image`、`og:image:width/height` 与 `twitter:image` 同步保持。
+- `index.html` 包含 title、description、canonical、Open Graph、Twitter Card 与 Person JSON-LD。若站点域名、姓名、职位、邮箱、社交链接改变，逐项更新。
+- `public/favicon.svg`、`public/robots.txt`、`public/sitemap.xml` 随 `public/` 一起发布。只有在域名或公开页面范围发生变化时修改站点地图。
+
+## 验证与验收
+
+本地完整检查：
+
+```sh
+npm ci
+npm run verify
 npm run preview
 ```
 
-仓库已将 Settings → Pages → Build and deployment → Source 设置为 **GitHub Actions**，域名保持为空。当前已发布的旧首页继续提供服务，新版在合并到 `main` 后才发布。若以后重新设置仓库，务必先切到 GitHub Actions，再合并新版源码，避免把 Vite 源文件直接作为静态页面发布。
+`npm run verify` 包含：
 
-## 六张卡片
+1. `tsc --noEmit` 类型检查；
+2. 11 项 Vitest 单测（栏目顺序、项目数据、外链协议、转义、兴趣爱好配图、备案入口、预渲染入口）；
+3. Vite 生产构建；
+4. `scripts/prerender.mjs` 把完整页面写回 `dist/index.html`；
+5. 复制旧静态资源并生成 `.nojekyll`；
+6. `scripts/verify-build.mjs` 检查预渲染标题、栏目锚点、分享图与历史资源。
 
-所有介绍、链接、配色和封面选项集中在 `src/content.ts`，数组顺序就是书架顺序：**Blog → Resume → Hobby → GitHub → Writing → Learning**，默认选中 Blog。项目合集已并入 GitHub 内页，不再单独显示 Program。
+上线前再按以下清单人工过一遍 `npm run preview`：
 
-| 书册 | 内页 | 内容 |
-| --- | --- | --- |
-| Blog | 10 页 / 5 章 | Codex、GraphRAG、Pino 日志、主键迁移、前端缓存 |
-| Resume | 8 页 / 4 章 | 三端 Monorepo、公开端、管理端、服务端 |
-| Hobby | 14 页 / 7 章 | 羽毛球、棒球、摄影、旅行、音乐、阅读、传统文化 |
-| GitHub | 12 页 / 6 章 | my-resume、AI-Journey-Fighting、FE-prepare-interview、my-program、my-element-plus、QiGua |
-| Writing | 8 页 / 4 章 | 读史学易、传统智慧体系、随笔、AI Agent |
-| Learning | 6 页 / 3 章 | 概念地图、实验与文档链路、持续学习 |
+- 桌面端 1440×900/1000、移动端 390×844：无横向滚动，无控制台报错。
+- 顶部是单行 Header：品牌在左、五项导航在中间、主题切换在右，垂直居中且不换行；手机端切为品牌、主题、菜单。五项顺序为“个人项目集 / 技术博客 / 写作研究 / 兴趣爱好 / 关于我”，点击后进入对应介绍区而不是直接跳站。
+- 项目、近期文章、Dao、知乎、在线简历、GitHub 的外链都指向正确目标，站外链接都有新窗口提示。
+- 手机菜单：可开、可关；Escape 与点击外部可关闭；Tab 不会跑出菜单；关闭后焦点回到菜单按钮；选中栏目后页面滚动到正确锚点。
+- 主题：浅色 / 深色按钮文案与图标正确互换；刷新后记住手动选择；首次访问跟随系统偏好；禁用存储不报错；切换后文字、Tag、Button、卡片、蓝图板、阴影与 `theme-color` 都一致。
+- 键盘首个 Tab 能看到“跳到主要内容”，回车后焦点进入 `<main>`；当前导航项有 `aria-current="location"`。
+- 启用减少动画偏好后无需滚动触发即可看到全部章节；关闭 JavaScript 后正文依然可读（手机菜单不依赖 JS 才能看到全部正文）。
+- 兴趣爱好六张卡片都保持 16:10 图片区：未填图片时显示主题占位；填入 HTTPS 图片（可先用临时数据或浏览器调试）后显示 `object-fit: cover`，叠加的小图标、编号与英文标签在图片上仍清晰，坏链会回到占位。页脚可见“蜀ICP备2026001212号”，点击新窗口打开工信部备案系统。
+- 滚动高亮在所有栏目中会随位置切换，最后到“关于我”。
+- axe 的 WCAG 2.0 / 2.1 A+AA、2.2 AA 与 best-practice 在 1440 / 390 × 浅色 / 深色四组页面为 0 违规；渐变或半透明背景的对比度项 axe 会标为 incomplete，需按 `tokens.css` 手工复核。图片有 alt，标题只有一个 H1，个人名片与社交链接组不使用嵌套地标。
+- 页面外链全部核对目标：GitHub Pages、GitHub 与在线简历返回 200；知乎会向命令行请求返回 403，更新或新增知乎链接时请在登录的真实浏览器中确认栏目存在。
 
-`Blog` 保留 GitHub Pages 主入口与独立域名。`Learning` 同时提供在线阅读和源码入口。`Hobby` 的 `links: []` 表示没有整册外部入口，仍然可以翻阅各章；本轮文字是基于爱好方向的可替换初稿，没有编造地点、成绩、书目与摄影经历。照片与九宫格留待后续补充。
+当前仓库只保留了构建前单测与产物校验，不包含浏览器驱动依赖。本轮已用放在 `.research/`（已被 `.gitignore` 忽略）的临时 Playwright / axe 脚本完成 43 项交互检查、90 项 Header / 配图槽 / 备案布局检查和四组无障碍审计；它们不随站点发布。若以后要长期保留浏览器回归，请把上面的验收清单迁入仓库内的 E2E 配置，避免手工项只停留在文档里。
 
-封面由 `src/covers.ts` 绘制，`src/icons.ts` 统一定义本地图标：文章、简历、相机、GitHub 标识、笔与学位帽。封面、详情标题区和列表复用图标，不依赖图标 CDN 或新增 npm 包。修改对应书册的 `icon` 可切换内置图标，自定义图形在 `src/icons.ts` 维护。
+## 历史静态资源
 
-需要自定义图片时，将文件放入 `public/covers/` 或 `public/images/`，并在对应卡片设置：
+根目录的历史目录（`00other/`、`01htmlcss/` … `16patterns/` 等以两位数字开头的目录，以及 `img/`、`contributors/`、`other/`）和根目录图片仍被旧页面或旧链接引用，**不要为了“整理仓库”直接删除**。`scripts/copy-legacy-assets.mjs` 会把它们按原路径复制到 `dist/`，并写入 `.nojekyll`。
 
-```ts
-cover: "/covers/writing.webp",
-image: { src: "/images/writing.webp", alt: "写作专栏截图" },
-links: [{ label: "阅读知乎专栏", href: "https://www.zhihu.com/people/fridolph/columns" }],
-```
+旧版 3D 书架使用的 `public/backgrounds/` 与旧 `src/*.ts` 已经移除；旧 `style.css` 与根目录图片保留并在构建时复制，但新首页不加载它们。旧路径若要清理，先检查其他 GitHub Pages 子站的深链与仓库外引用。
 
-`cover` 用作 3D 封面和列表封面，建议图片比例 2:3；`image` 是详情中的补充图。未指定封面或 3D 封面加载失败时，继续使用绘制封面。
+## 内容状态
 
-## 每册详情背景
+2026-12-30 核对时：
 
-`src/content.ts` 中的每册 `background` 独立配置详情背景。`public/backgrounds/` 提供原创 SVG 示例；当前六册分别使用拱门、建筑阶梯、球场山野、城市、湖畔和山林，历史 `program.svg` 保留供替换。示例图随站点发布，无需外部图片服务；后续可直接替换文件，或修改对应配置：
+- 用户明确提供的入口：技术博客 `https://fridolph.github.io/fridolph-blog/`、传统智慧研读 `https://fridolph.github.io/Dao/`。在线简历、GitHub、知乎专栏沿用之前已公开在简历与旧主页中的目标。
+- 项目介绍依据当前已有简历/项目资料与公开仓库首页整理：`my-resume` 是主推全栈项目，`web-dev-handbook`、`AI-Journey-Fighting`、`QiGua`、`my-program` 是其余代表项目。
+- 工作经历、教育与能力地图来自现有履历内容：2016 年入行，现居成都；当前经历、头衔若已变动，请以 `src/data/about.ts` 与 `site.ts` 为准调整。
+- 博客文章标题、日期与链接是 2026-12-30 时点的选定文章，博客独立更新后不需要立刻改这里，但应定期检查是否有更近的文章可替换。
+- 兴趣内容为生活化文案，不包含未经用户确认的成绩、地名或数量。
 
-```ts
-background: {
-  src: "/backgrounds/blog.webp",
-  position: "40% center",
-  mobileSrc: "/backgrounds/blog-mobile.webp",
-  mobilePosition: "35% center",
-},
-```
-
-`src` 是必填图片路径，建议使用至少 1920×1080 的横图；其他字段均可省略。`position` 控制桌面裁切焦点，默认居中。宽度不超过 880px 时，可通过 `mobileSrc` 使用竖图，`mobilePosition` 调整手机裁切位置；未设置时复用桌面图与焦点。窄屏横置时也按 880px 宽度规则选择图片。
-
-进入详情和切换书册会预加载图片并淡入，旧请求不会覆盖当前书册。手机图片加载失败时尝试桌面图；全部失败或删除 `background` 配置时，使用原主页背景。返回书架仍使用 `img/home_index_img.jpg`。背景图上的暗色遮罩由 `src/style.css` 管理，保证更换明亮图片后仍能阅读文字。
-
-## 响应式布局
-
-- 宽度超过 880px：书本与介绍分列，超宽屏限制内容宽度。
-- 880px 及以下：书本在上、介绍在下，详情可纵向滚动；书本高度随屏幕高度变化。
-- 560px 及以下：首页选中信息、操作按钮和六册导航分行；翻页与切换按钮保留触摸区域。
-- 高度不超过 500px 且宽度至少 560px：详情恢复左右布局，缩小阅读区以适应手机横屏；内容仍可纵向滚动。
-
-支持刘海屏安全区。背景始终覆盖视口，不随详情内容滚走；缩放窗口或旋转设备会重新计算 Three.js 画布尺寸。
-
-## 书本内页与翻阅
-
-每册的 `pages` 是可替换的内页内容。按数组顺序，每两页组成一个跨页：左页简介，右页详情。`spread()` 帮助函数会成对生成书页，同时设置页眉；一组就是一章。每页适合一个短标题、一段约 50–100 字的介绍；完整文章通过书本下方的“本章相关入口”继续阅读。
-
-```ts
-pages: [
-  { title: "作品缘起", body: "介绍为什么开始这个项目，以及希望解决的问题。" },
-  { title: "实践一览", body: "介绍这次实践的重点。", link: { label: "查看项目", href: "https://github.com/Fridolph/my-program" } },
-  { title: "过程与思考", body: "补充实现过程或学习记录。" },
-  { title: "继续探索", body: "引导读者通过右侧链接查看完整内容。" },
-],
-```
-
-可选的 `eyebrow` 是页眉，`image` 为插图，`link` 为当前页的外部入口。链接会出现在书本下方、普通纸页和“阅读本页文字”中；Canvas 内文字只作提示。每册目录从左页标题生成，选择章节会依次翻动到目标跨页；过渡时禁用重复操作，Esc 可在当前翻页完成后退出。新增内页后，封面页数、目录和首尾页按钮会自动更新。
-
-进入详情时，书架淡出，所选书本以缩放、位移和旋转进入阅读区。点击封面或“翻开书本”展开 3D 书本；鼠标停留在封面时会轻轻掀起封面。点击左右书页、水平拖动或使用左右方向键翻页，也可以使用下方的翻页按钮。书页随拖动弯曲，拖动不足时平滑回落，翻动过程中镜头略微后移，为扬起的书页留出空间。
-
-右侧“上一册／下一册”会先回收已翻过的内页、合上旧书，再让旧书离开、新书从对应方向进入，右侧介绍同步淡出和渐入。若切换前正在阅读，新书进入后自动翻开第一页；若切换前停在封面，新书仍保持封面状态。手机端若已向下阅读介绍，换册或退出时会先平滑返回书本区域，保证合书过程可见。
-
-点击书本外的左侧空白不会关闭详情。右上角关闭按钮和 Esc 都会等待当前翻页完成，再回收内页、合上封面、收起书本，最后恢复书架与原入口焦点。“合上封面”只合书，保留详情。过渡期间禁用重复翻页、换册；入场或换册过程中按 Esc 会在过渡完成后退出。
-
-“阅读本页文字”提供与纹理一致的可选择文本和图片说明，方便手机阅读与辅助技术访问。WebGL 不可用时，自动使用普通纸页，翻页按钮仍然有效；减少动画偏好会跳过翻书动画。封面、内页、翻页网格由 `src/reader-book.ts` 管理，场景与手势由 `src/reader.ts` 管理。
-
-## 静态资源兼容
-
-根目录的 `00other/`、`01htmlcss/` 等历史图片目录，以及 `img/`、`contributors/`、`other/` 和根目录图片，被其他页面引用。`scripts/copy-legacy-assets.mjs` 会按原路径复制到 `dist/`，不要随意删除或搬迁这些资源。
-
-现有背景 `img/home_index_img.jpg` 保留。Vite 同时生成优化后的引用路径，不影响原图 URL。
-
-## 验收与回滚
-
-发布前执行 `npm run build`，并使用 `npm run preview` 检查：
-
-- 六张卡片的点击、键盘左右切换、详情关闭与焦点返回。
-- 六册顺序与图标一致；GitHub 12 页、Blog 10 页、Hobby 14 页，目录与当前跨页入口同步。
-- 从封面选择章节、向前与向后跨章、末章返回，以及跨章动画中按 Esc。
-- 封面开合、前后翻页、首尾页按钮边界，以及封面／阅读两种状态下的换册。
-- 取书入场、换册时的合书与滑入、关闭按钮及 Esc 的合书后返回；阅读中换册会展开新书第一页。
-- 动画中途关闭、连续操作、拖动不足回落，均不会出现页码错乱或控件无法恢复。
-- 书页点击、拖动和左侧空白点击均保持详情打开；方向键在详情内翻页，详情外切换书本。
-- 手机左右滑动与详情滚动，无横向页面溢出。
-- 六册背景分别显示，换册淡入、关闭恢复首页；删除背景配置或图片失效时回退原图。
-- 检查 1920×1080、1440×900、1024×768、820×1180、390×844、320×740 和 844×390 的书页、按钮与详情布局。
-- 所有外部链接准确，Hobby 没有空链接，Writing 跳到知乎专栏。
-- 列表模式、减少动画模式，以及 WebGL 不可用时仍可访问各入口。
-- `dist/` 中历史静态资源路径与原始仓库一致。
-
-发布失败时，现有成功部署仍然提供服务。需要回滚新版时，通过 PR revert 本次发布提交，或在 main 上恢复上一个可用版本并重新运行发布；不要强推覆盖分支历史。
-
-## 内容来源与更新
-
-本轮于 2026-10-27 核对公开资料并编写摘要：
-
-- GitHub：个人简介与所选六个公开仓库的 README；项目内容由本地配置维护，不在访问时请求 GitHub API。
-- Blog：来自 `fridolph-platform/apps/blog/src/content/posts/` 的五篇文章，原文链接通过站点 `posts/<目录名>/` 路由访问。缓存文章为 Priyen Mehta 原文的翻译整理，内页保留来源说明。
-- Resume：以本机 `my-resume/README.md` 与当前三端 `package.json` 为准。沿用 rs-web / rs-admin / rs-server 的展示称呼，当前主线目录实际为 apps/web / apps/admin / apps/server，未将旧版本技术栈混入介绍。
-- Writing：核对知乎公开专栏的名称、描述与链接；不复制文章全文，也不展示会过期的阅读和关注数据。
-- Learning：依据 AI-Journey-Fighting 的公开 README 概括，区分现有学习链路与持续补充的方向。
-
-更换项目或文章时，直接替换成对的 `spread()` 内容及链接。Hobby 的个人故事、照片、歌单与书目待 Owner 补充，不以示例文案作为真实履历。
-
-## 设计参考
-
-交互参考 ThreeUI 的 [Complete Shelf](https://threeui.com/hero/complete-shelf-landing-page)。本项目使用自行实现的场景、图案和交互逻辑，没有直接复制参考页面代码或封面素材。Three.js 由 npm 安装并打包到本站，运行时不依赖 CDN。
+新内容进入首页前，先在对应的独立站点确认它已发布，再更新这里的简介和链接。
