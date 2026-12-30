@@ -76,6 +76,20 @@ jobs:
           systemctl list-timers --all 2>/dev/null | grep -Ei 'certbot|acme|renew|nginx' || true
           crontab -l 2>/dev/null | grep -Ei 'certbot|acme|renew|nginx' || true
 
+          echo "=== certificate coverage ==="
+          for cert in /etc/letsencrypt/live/*/fullchain.pem; do
+            echo "--- $cert"
+            openssl x509 -in "$cert" -noout -subject -issuer -dates -ext subjectAltName 2>&1 || true
+          done
+
+          echo "=== renewal configs ==="
+          for conf in /etc/letsencrypt/renewal/fridolph.top.conf /etc/letsencrypt/renewal/blog.fridolph.top.conf /etc/letsencrypt/renewal/resume.fridolph.top.conf; do
+            if [ -f "$conf" ]; then
+              echo "--- $conf"
+              sed -n '1,120p' "$conf"
+            fi
+          done
+
           echo "=== web roots ==="
           ls -ld /home/fys-pages /home/fys-pages/index.html /home/fys-pages/assets 2>&1 || true
           find /home /var/www /srv -maxdepth 2 -name index.html -printf '%h\n' 2>/dev/null | sort -u | head -60 || true
