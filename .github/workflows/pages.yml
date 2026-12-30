@@ -74,7 +74,7 @@ jobs:
             -o IdentitiesOnly=yes \
             -i "$RUNNER_TEMP/ecs_domain_key" \
             -p "$SERVER_PORT" \
-            "$SERVER_USER@$SERVER_IP" "HOMEPAGE_HOSTS='${HOMEPAGE_HOSTS}' bash -s" < scripts/setup-home-domains.sh
+            "$SERVER_USER@$SERVER_IP" "HOMEPAGE_HOSTS='${HOMEPAGE_HOSTS}' bash -xs" < scripts/setup-home-domains.sh
 
   build:
     if: github.ref == 'refs/heads/main' && inputs.setup_home_domains != true
