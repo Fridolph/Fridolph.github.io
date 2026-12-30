@@ -1,4 +1,4 @@
-name: Deploy homepage to Pages
+name: Deploy homepage
 
 on:
   push:
@@ -9,13 +9,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: homepage-pages
+  group: homepage-deploy
   cancel-in-progress: false
 
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      ecs_ready: ${{ steps.ecs.outputs.ready }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,9 +26,36 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run verify
+      - name: Check ECS deployment secrets
+        id: ecs
+        env:
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          missing=()
+          if [[ -z "$SERVER_IP" ]]; then missing+=("SERVER_IP"); fi
+          if [[ -z "$SERVER_USER" ]]; then missing+=("SERVER_USER"); fi
+          if [[ -z "$SSH_PRIVATE_KEY" ]]; then missing+=("SSH_PRIVATE_KEY"); fi
+
+          if (( ${#missing[@]} > 0 )); then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=ECS deploy skipped::Missing repository secrets: ${missing[*]}. GitHub Pages still deploys; add the ECS secrets to enable the /home/fys-pages mirror."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "[INFO] ECS deployment secrets are present."
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+      - name: Upload site for ECS
+        uses: actions/upload-artifact@v4
+        with:
+          name: homepage-dist
+          path: dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
     needs: build
@@ -42,3 +71,39 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  deploy-ecs:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.ecs_ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download built site
+        uses: actions/download-artifact@v4
+        with:
+          name: homepage-dist
+          path: dist
+      - name: Prepare SSH key
+        env:
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ecs_deploy_key"
+          chmod 600 "$RUNNER_TEMP/ecs_deploy_key"
+          if ! ssh-keygen -y -f "$RUNNER_TEMP/ecs_deploy_key" >/dev/null 2>&1; then
+            echo "::error::SSH_PRIVATE_KEY is not a valid unencrypted private key."
+            exit 1
+          fi
+          ssh-keyscan -T 10 -p "$SERVER_PORT" "$SERVER_IP" >> "$HOME/.ssh/known_hosts"
+      - name: Sync built site to ECS
+        env:
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+          SSH_KEY_PATH: ${{ runner.temp }}/ecs_deploy_key
+        run: node scripts/deploy-ecs.mjs --skip-build

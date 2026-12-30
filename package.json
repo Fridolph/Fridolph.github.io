@@ -12,7 +12,8 @@
     "test": "vitest run",
     "build": "npm run check && vite build && node scripts/prerender.mjs && node scripts/copy-legacy-assets.mjs && node scripts/verify-build.mjs",
     "verify": "npm run check && npm test && npm run build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "deploy:ecs": "node scripts/deploy-ecs.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3",
