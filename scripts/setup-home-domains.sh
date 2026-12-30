@@ -56,13 +56,22 @@ rollback_site_conf() {
     rm -f "$SITE_CONF"
   fi
   if nginx -t >/dev/null 2>&1; then
-    systemctl reload nginx || true
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
+      systemctl reload nginx || true
+    else
+      nginx -s reload || true
+    fi
   fi
 }
 
 reload_nginx() {
   nginx -t
-  systemctl reload nginx
+  if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
+    systemctl reload nginx
+  else
+    log "Nginx 未由 systemd 托管，改用 nginx -s reload"
+    nginx -s reload
+  fi
 }
 
 write_http_conf() {
