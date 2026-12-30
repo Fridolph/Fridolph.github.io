@@ -11,7 +11,7 @@
 ## 分支与发布
 
 - `dev` 是默认分支与日常开发分支。推送后由 `.github/workflows/check.yml` 运行 `npm run verify`，不发布站点。
-- `main` 是发布分支。合并后由 `.github/workflows/pages.yml` 重新安装依赖、运行同一套验证，再发布 `dist/` 到 GitHub Pages。
+- `main` 是发布分支。合并后由 `.github/workflows/pages.yml` 重新安装依赖、运行同一套验证，再把同一份 `dist/` 发布到 GitHub Pages，并同步到 ECS 的 `/home/fys-pages`。
 - 历史 `master` 保留，不参与新流程。
 
 标准节奏：
@@ -28,6 +28,23 @@ git push origin dev
 ```
 
 然后在 GitHub 创建目标为 `main` 的 Pull Request，检查通过后合并；维护者也可以按需在本地把 `dev` 正常合并进 `main` 后直接推送，仍会经过同一个发布工作流。线上设置保持 **Settings → Pages → Build and deployment → Source = GitHub Actions**；域名保持为空，继续使用 `fridolph.github.io`。不要把仓库切回“从分支部署”，否则 Vite 的源文件和入口脚本会被直接当作静态页面，无法正确构建。
+
+### ECS 同步（`/home/fys-pages`）
+
+`pages.yml` 的 `build` 作业通过 `npm run verify` 后，会保存一份包含 `.nojekyll` 的站点制品；`deploy` 发布 GitHub Pages，`deploy-ecs` 用 `rsync -avz --delete` 把同一份 `dist/` 同步到 ECS 的 `/home/fys-pages`。目标目录只应存放本站产物，因为 `--delete` 会清理远端旧文件。脚本同步完成后会再次通过 SSH 校验 `index.html`、`.nojekyll` 与 `assets/` 存在。
+
+在 **Settings → Secrets and variables → Actions → Repository secrets** 配置以下 secret：
+
+| Secret | 必需 | 用途 |
+| --- | --- | --- |
+| `SERVER_IP` | 是 | ECS 公网 IP 或主机名 |
+| `SERVER_USER` | 是 | SSH 登录用户（参考脚本默认 `root`） |
+| `SSH_PRIVATE_KEY` | 是 | 可登录 ECS 的未加密私钥全文 |
+| `SERVER_PORT` | 否 | SSH 端口，未配置时为 `22` |
+
+Secret 名称与博客的 ECS 工作流保持一致。缺少任意一个必需 secret 时，`build` 作业的 ECS 检查步骤会把缺少的 secret 名称写进 Actions warning，`deploy-ecs` 作业不会执行，Pages 仍正常上线；配置完后重跑该工作流，或再推送一次 `main`，ECS 同步就会生效。不要把私钥提交到仓库或打印进日志。
+
+本地手动部署可运行 `npm run deploy:ecs`（会先构建，再使用 `SERVER_IP`、`SERVER_USER`、`SERVER_PORT`、`SSH_KEY_PATH`，默认值与参考项目的 `deploy-ecs.mjs` 相同；目标目录固定为 `/home/fys-pages`）。首次运行前建议用 `npm run deploy:ecs -- --dry-run` 只校验配置与产物；`--skip-build` 则复用已有 `dist/`。工作流只负责同步文件，不修改 ECS 上的 Nginx 配置；服务器侧需要把站点根目录指向 `/home/fys-pages`。
 
 若发布失败，现有的成功部署会继续提供服务。需要回滚时优先在 `main` 上 `git revert` 对应合并提交并重新发布，不强推覆盖分支历史。
 

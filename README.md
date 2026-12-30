@@ -166,4 +166,6 @@ npm run preview   # 预览 dist/
 
 新首页只以根目录 `index.html` 为入口。旧 Demo 中用于各独立页面的历史目录与图片（例如 `02js/`、`img/`、`contributors/`）仍留在仓库，并由 `scripts/copy-legacy-assets.mjs` 按原路径复制到 `dist/`，避免旧链接失效；它们不参与新首页的渲染，旧版 `style.css` 亦不再被首页引用。
 
-日常在 `dev` 开发，PR 合并到 `main` 后由 GitHub Actions 发布 Pages；`dev` 与 PR 只跑 `npm run verify`。详细的分支、发布、内容校对和回滚步骤见 [维护说明](docs/maintenance.md)。
+日常在 `dev` 开发，PR 合并到 `main` 后由 GitHub Actions 发布 Pages，并同步一份静态镜像到 ECS 的 `/home/fys-pages`；`dev` 与 PR 只跑 `npm run verify`。详细的分支、发布、内容校对和回滚步骤见 [维护说明](docs/maintenance.md)。
+
+ECS 同步使用仓库的 Actions secrets：`SERVER_IP`、`SERVER_USER`、`SSH_PRIVATE_KEY`（必需），`SERVER_PORT`（可选，默认 `22`）。缺少必需 secret 时，`deploy-ecs` 作业会被跳过并在运行日志里给出 warning，GitHub Pages 照常发布；配好 secret 后，之后每次推送 `main` 都会自动同步 `/home/fys-pages`。如需先在本机手动部署，可运行 `npm run deploy:ecs`（先构建再 `rsync --delete`）；加 `-- --dry-run` 只校验配置和构建产物，加 `-- --skip-build` 复用已有 `dist/`。该脚本只同步文件，ECS 上由 Nginx 等服务器配置把站点根目录指向 `/home/fys-pages`。
