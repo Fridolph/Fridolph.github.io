@@ -1,0 +1,235 @@
+/* Shared Button and Tag primitives. */
+
+/* Button ------------------------------------------------------------------ */
+.button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform var(--speed-fast) var(--ease-out),
+    background-color var(--speed-fast) ease,
+    border-color var(--speed-fast) ease,
+    color var(--speed-fast) ease,
+    box-shadow var(--speed-fast) ease;
+}
+
+.button__arrow {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--speed-fast) var(--ease-out);
+}
+
+.button:hover .button__arrow {
+  transform: translateX(2px);
+}
+
+.button--primary {
+  border-color: transparent;
+  background: var(--gradient-accent);
+  color: #ffffff;
+  box-shadow: var(--shadow-accent);
+}
+
+.button--primary:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 30px -12px rgba(41, 75, 185, 0.56);
+  filter: saturate(1.06) brightness(1.04);
+}
+
+.button--primary:active {
+  transform: translateY(0);
+  filter: saturate(1.03);
+}
+
+.button--secondary {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-xs);
+}
+
+.button--secondary:hover {
+  border-color: var(--accent-border);
+  background: var(--surface);
+  color: var(--accent-ink);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.button--quiet {
+  padding-inline: 10px;
+  background: transparent;
+  color: var(--accent-ink);
+}
+
+.button--quiet:hover {
+  background: var(--accent-soft);
+}
+
+.button--icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 0;
+  padding: 0;
+  border-color: var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+
+.button--icon:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  transform: translateX(2px);
+}
+
+.button--sm {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 11px;
+}
+
+.button--icon.button--sm {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.button--icon.button--sm:hover {
+  transform: translateX(2px);
+}
+
+.button:focus-visible {
+  outline-offset: 3px;
+}
+
+/* Rows with a full-card hit area keep the visible Button as the real anchor. */
+.reading-item__button,
+.research-item__button {
+  position: static;
+}
+
+.reading-item__button::after,
+.research-item__button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--radius-md);
+}
+
+/* Tag --------------------------------------------------------------------- */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-list > li {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.tag-list--plain {
+  gap: 6px;
+}
+
+.tag {
+  --tag-bg: var(--tag-slate-bg);
+  --tag-ink: var(--tag-slate-ink);
+  --tag-dot: var(--tag-slate-dot);
+  --tag-border: var(--tag-slate-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 10px 6px 8px;
+  border: 1px solid var(--tag-border);
+  border-radius: var(--radius-xs);
+  background: var(--tag-bg);
+  color: var(--tag-ink);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  transition:
+    background-color var(--speed-fast) ease,
+    border-color var(--speed-fast) ease,
+    color var(--speed-fast) ease;
+}
+
+.tag::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--tag-dot);
+}
+
+.tag--blue {
+  --tag-bg: var(--tag-blue-bg);
+  --tag-ink: var(--tag-blue-ink);
+  --tag-dot: var(--tag-blue-dot);
+  --tag-border: var(--tag-blue-border);
+}
+
+.tag--teal {
+  --tag-bg: var(--tag-teal-bg);
+  --tag-ink: var(--tag-teal-ink);
+  --tag-dot: var(--tag-teal-dot);
+  --tag-border: var(--tag-teal-border);
+}
+
+.tag--violet {
+  --tag-bg: var(--tag-violet-bg);
+  --tag-ink: var(--tag-violet-ink);
+  --tag-dot: var(--tag-violet-dot);
+  --tag-border: var(--tag-violet-border);
+}
+
+.tag--amber {
+  --tag-bg: var(--tag-amber-bg);
+  --tag-ink: var(--tag-amber-ink);
+  --tag-dot: var(--tag-amber-dot);
+  --tag-border: var(--tag-amber-border);
+}
+
+.tag--rose {
+  --tag-bg: var(--tag-rose-bg);
+  --tag-ink: var(--tag-rose-ink);
+  --tag-dot: var(--tag-rose-dot);
+  --tag-border: var(--tag-rose-border);
+}
+
+.tag--slate {
+  --tag-bg: var(--tag-slate-bg);
+  --tag-ink: var(--tag-slate-ink);
+  --tag-dot: var(--tag-slate-dot);
+  --tag-border: var(--tag-slate-border);
+}

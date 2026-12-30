@@ -2,86 +2,85 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#101c1c" />
-    <meta name="description" content="Fridolph 的个人收藏架：技术博客、全栈简历、生活爱好、开源项目、读书写作与 AI 学习。" />
-    <title>Fridolph — 个人收藏架</title>
-    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f6f8fc" />
+    <script>
+      (() => {
+        const key = "fridolph-theme";
+        let theme;
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved === "light" || saved === "dark") theme = saved;
+        } catch {}
+        if (!theme) {
+          theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <title>Fridolph · 付寅生｜写代码，也读经典</title>
+    <meta
+      name="description"
+      content="付寅生（Fridolph）的个人履历：全栈工程师、AI 应用实践者与持续写作者。了解他的项目、技术博客、传统智慧研读、兴趣爱好与工作经历。"
+    />
+    <meta name="author" content="付寅生 Fridolph" />
+    <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://fridolph.github.io/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" as="image" href="/avatar.jpg" type="image/jpeg" />
+
+    <meta property="og:type" content="profile" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content="Fridolph · 个人履历" />
+    <meta property="og:title" content="Fridolph · 付寅生｜写代码，也读经典" />
+    <meta
+      property="og:description"
+      content="全栈工程师，写代码，也读经典。个人项目、技术博客、传统智慧研读与工作经历，都在这里。"
+    />
+    <meta property="og:url" content="https://fridolph.github.io/" />
+    <meta property="og:image" content="https://fridolph.github.io/og-cover.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Fridolph 个人履历首页：写代码，也读经典。" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Fridolph · 付寅生｜写代码，也读经典" />
+    <meta
+      name="twitter:description"
+      content="全栈工程师，写代码，也读经典。个人项目、技术博客、传统智慧研读与工作经历。"
+    />
+    <meta name="twitter:image" content="https://fridolph.github.io/og-cover.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "付寅生",
+        "alternateName": "Fridolph",
+        "url": "https://fridolph.github.io/",
+        "image": "https://fridolph.github.io/avatar.jpg",
+        "jobTitle": "全栈工程师",
+        "email": "mailto:249121486@qq.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "成都",
+          "addressRegion": "四川",
+          "addressCountry": "CN"
+        },
+        "knowsAbout": ["Web 开发", "全栈开发", "AI 应用", "TypeScript", "NestJS", "易经"],
+        "sameAs": [
+          "https://github.com/Fridolph",
+          "https://resume.fridolph.top/",
+          "https://fridolph.github.io/fridolph-blog/",
+          "https://fridolph.github.io/Dao/",
+          "https://www.zhihu.com/people/fridolph/columns"
+        ]
+      }
+    </script>
   </head>
   <body>
-    <div class="backdrop" aria-hidden="true"></div>
-    <header class="masthead">
-      <a class="wordmark" href="/" aria-label="Fridolph 主页">Fridolph<span>自有天地，慢慢成集。</span></a>
-      <div class="edition"><span class="status-dot"></span> A PERSONAL COLLECTION <span>VOL. 01 / 2026</span></div>
-    </header>
-    <main>
-      <section class="collection" aria-labelledby="collection-title">
-        <div class="intro">
-          <p class="eyebrow">CODE · NOTES · STORIES</p>
-          <h1 id="collection-title">所学、所做，<em>与所思。</em></h1>
-          <p>我是 Fridolph，一名热爱创造的全栈工程师。<br />这里收藏着我的代码、文章，以及正在走的路。</p>
-        </div>
-        <div id="scene" class="scene" aria-hidden="true"></div>
-        <p id="scene-note" class="scene-note">六个入口，一点关于我的线索。</p>
-        <div class="shelf-caption" aria-hidden="true"><span>THE PERSONAL SHELF</span><span>SELECT A VOLUME TO EXPLORE ↗</span></div>
-        <div class="collection-controls" aria-label="浏览收藏架">
-          <div class="selected-summary" aria-live="polite" aria-atomic="true">
-            <span id="selected-number" class="eyebrow">01 / 06</span>
-            <div><h2 id="selected-title">Blog</h2><p id="selected-summary">技术文章、实践记录与随笔</p></div>
-          </div>
-          <div class="browse-controls">
-            <button id="previous" class="arrow-button" aria-label="上一张卡片">←</button>
-            <button id="inspect" class="inspect-button" aria-haspopup="dialog">展开 Blog <span>↗</span></button>
-            <button id="next" class="arrow-button" aria-label="下一张卡片">→</button>
-          </div>
-          <nav id="volume-nav" class="volume-nav" aria-label="六张导航卡片"></nav>
-        </div>
-      </section>
-      <section id="fallback" class="fallback" aria-label="收藏入口"></section>
-      <noscript>
-        <nav class="noscript-links" aria-label="网站入口">
-          <a href="https://fridolph.github.io/fridolph-blog/">Blog</a>
-          <a href="https://resume.fridolph.top">Resume</a>
-          <span>Hobby · 羽毛球、棒球、摄影、旅行、音乐、阅读与传统文化</span>
-          <a href="https://github.com/Fridolph">GitHub · 项目与源码</a>
-          <a href="https://www.zhihu.com/people/fridolph/columns">Writing</a>
-          <a href="https://fridolph.github.io/AI-Journey-Fighting/">Learning · 在线阅读</a>
-          <a href="https://github.com/Fridolph/AI-Journey-Fighting">Learning · 源码仓库</a>
-        </nav>
-      </noscript>
-    </main>
-    <footer class="footer"><span>© <span id="year">2026</span> Fridolph</span><span>保持好奇，持续创造。</span><button id="view-toggle" aria-pressed="false">切换为列表视图</button></footer>
-    <dialog id="detail" class="detail" aria-labelledby="detail-title" aria-describedby="detail-description">
-      <div id="detail-background" class="detail-background" aria-hidden="true"></div>
-      <button id="close-detail" class="close-button" aria-label="关闭详情">×</button>
-      <section class="reader" aria-label="书本阅读区">
-        <div class="reader-heading"><span class="eyebrow">THE READING ROOM</span><span id="reader-status" role="status" aria-live="polite"></span></div>
-        <div id="reader-stage" class="reader-stage" aria-hidden="true"></div>
-        <div id="reader-fallback" class="reader-fallback" hidden><img id="detail-cover" alt="" /><div id="reader-paper"></div></div>
-        <p id="reader-hint" class="reader-hint">点击封面翻开书本</p>
-        <div class="reader-controls" aria-label="翻阅书本">
-          <button id="page-previous" aria-label="翻到上一页">← 上一页</button>
-          <button id="reader-toggle">翻开书本</button>
-          <button id="page-next" aria-label="翻到下一页">下一页 →</button>
-        </div>
-        <div class="reader-directory"><label for="reader-chapter">本册目录</label><select id="reader-chapter" aria-label="选择书本章节"></select></div>
-        <div id="reader-links" class="reader-links" aria-label="本章相关入口" hidden></div>
-        <details id="reader-transcript-panel" class="reader-transcript"><summary>阅读本页文字</summary><div id="reader-transcript" aria-live="polite"></div></details>
-      </section>
-      <article id="detail-copy" class="detail-copy">
-        <div id="detail-icon" class="detail-icon" aria-hidden="true"></div>
-        <p id="detail-eyebrow" class="eyebrow"></p>
-        <h2 id="detail-title"></h2>
-        <p id="detail-subtitle" class="detail-subtitle"></p>
-        <p id="detail-description" class="detail-description"></p>
-        <img id="detail-image" class="detail-image" alt="" hidden />
-        <dl class="detail-meta"><div><dt>收藏主题</dt><dd id="detail-category"></dd></div><div><dt>这一站</dt><dd id="detail-note"></dd></div></dl>
-        <div id="detail-links" class="detail-links"></div>
-        <p class="external-note" id="external-note">链接将在新标签页中打开 ↗</p>
-        <div class="detail-pagination"><button id="detail-previous" aria-label="查看上一张卡片">← 上一册</button><span id="detail-index"></span><button id="detail-next" aria-label="查看下一张卡片">下一册 →</button></div>
-      </article>
-    </dialog>
+    <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

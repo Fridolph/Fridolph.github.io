@@ -1,0 +1,233 @@
+/* --------------------------------------------------------------------------
+   Design tokens
+   Five type sizes only: 12 / 14 / 16 / 22 / 32. The 32px hero slogan is the
+   single display size; every other heading stays at 22px or below.
+   Light is the default classic-white theme; dark overrides only the values.
+   -------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --font-sans: "Inter", "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC",
+    "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", "Cascadia Code", "Roboto Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+
+  --text-slogan: 32px;
+  --text-title: 22px;
+  --text-subtitle: 16px;
+  --text-body: 14px;
+  --text-caption: 12px;
+
+  --leading-slogan: 1.24;
+  --leading-title: 1.5;
+  --leading-subtitle: 1.55;
+  --leading-body: 1.85;
+
+  --shell-max: 1120px;
+  --gutter: clamp(20px, 4vw, 32px);
+  --header-height: 68px;
+  --section-space: 76px;
+
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --speed-fast: 180ms;
+  --speed-base: 260ms;
+
+  /* Core light palette: a classic, airy white with blue-ink surfaces. */
+  --bg: #f6f8fc;
+  --surface: #ffffff;
+  --surface-soft: #f9fbff;
+  --surface-muted: #f1f5fb;
+  --surface-glass: rgba(255, 255, 255, 0.84);
+  --ink: #17233c;
+  --ink-2: #46546a;
+  --ink-3: #5f6d83;
+  --border: rgba(24, 50, 94, 0.085);
+  --border-strong: rgba(24, 50, 94, 0.15);
+
+  --accent: #2f6bf5;
+  --accent-strong: #1f56da;
+  --accent-ink: #1b50c8;
+  --accent-soft: #ebf2ff;
+  --accent-soft-2: #dce9ff;
+  --accent-border: #cddfff;
+  --focus-ring: #2563eb;
+  --teal: #12a594;
+
+  --header-bg: rgba(255, 255, 255, 0.78);
+  --header-bg-scrolled: rgba(255, 255, 255, 0.92);
+  --header-shadow: 0 8px 26px -22px rgba(31, 66, 120, 0.38);
+  --nav-bg: rgba(236, 242, 252, 0.72);
+
+  --shadow-xs: 0 1px 2px rgba(26, 56, 102, 0.04), 0 6px 16px -12px rgba(26, 56, 102, 0.12);
+  --shadow-sm: 0 2px 4px rgba(26, 56, 102, 0.03), 0 12px 30px -18px rgba(26, 56, 102, 0.18);
+  --shadow-md: 0 4px 8px rgba(26, 56, 102, 0.035), 0 22px 48px -26px rgba(26, 56, 102, 0.25);
+  --shadow-lg: 0 6px 12px rgba(26, 56, 102, 0.04), 0 36px 70px -32px rgba(26, 56, 102, 0.28);
+  --shadow-accent: 0 12px 24px -12px rgba(47, 87, 203, 0.5);
+
+  /* Gradients stay saturated enough for white button copy to keep AA contrast. */
+  --gradient-accent: linear-gradient(135deg, #2f63d9 0%, #2150c7 52%, #3448bc 100%);
+  --title-gradient: linear-gradient(110deg, #245bdc 0%, #1c5fc0 48%, #0e7575 100%);
+  --hero-blob-1: radial-gradient(circle, rgba(104, 152, 255, 0.27), rgba(104, 152, 255, 0) 68%);
+  --hero-blob-2: radial-gradient(circle, rgba(91, 208, 191, 0.16), rgba(91, 208, 191, 0) 68%);
+  --section-tint-blue: rgba(229, 239, 255, 0.55);
+  --section-tint-teal: rgba(231, 247, 243, 0.55);
+
+  --card-cover-bg: linear-gradient(135deg, #dfecff 0%, #ece9ff 50%, #d9f5ee 100%);
+  --card-cover-ink: #29497f;
+  --card-cover-line: rgba(45, 88, 159, 0.2);
+  --card-cover-seal: rgba(255, 255, 255, 0.62);
+
+  --blueprint-bg: linear-gradient(150deg, #edf4ff 0%, #f7faff 48%, #eefaf7 100%);
+  --blueprint-border: #d8e6fb;
+  --blueprint-node: #ffffff;
+  --blueprint-node-border: #d9e6f8;
+  --blueprint-ink: #24446f;
+  --blueprint-muted: #566b8c;
+  --blueprint-line: rgba(85, 117, 166, 0.26);
+  --blueprint-dot: rgba(73, 116, 183, 0.2);
+
+  --manifesto-bg: radial-gradient(circle at 96% 2%, rgba(255, 255, 255, 0.82), transparent 32%),
+    linear-gradient(145deg, #e9f1ff 0%, #f0edff 50%, #e2f7f2 100%);
+  --manifesto-border: #d8e4fb;
+
+  --dao-bg: radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.86), transparent 35%),
+    linear-gradient(145deg, #e8f8f2 0%, #f3f9ff 58%, #ecf4ff 100%);
+  --dao-border: #d2ebe4;
+  --dao-ink: #166e66;
+  --dao-serif: "Iowan Old Style", "Palatino Linotype", "Songti SC", "STSong", serif;
+
+  --contact-bg: radial-gradient(ellipse at 94% 8%, rgba(124, 151, 255, 0.3), transparent 38%),
+    radial-gradient(ellipse at 4% 96%, rgba(101, 220, 206, 0.2), transparent 36%),
+    linear-gradient(135deg, #ffffff 0%, #f2f7ff 54%, #edf4ff 100%);
+  --contact-border: #dbe8fb;
+
+  /* Colored tags: tinted background + colored swatch + readable label. */
+  --tag-blue-bg: #edf4ff;
+  --tag-blue-ink: #1e56c8;
+  --tag-blue-dot: #3b82f6;
+  --tag-blue-border: #d4e4ff;
+  --tag-teal-bg: #e8faf5;
+  --tag-teal-ink: #086f65;
+  --tag-teal-dot: #10b89d;
+  --tag-teal-border: #c8efe4;
+  --tag-violet-bg: #f2efff;
+  --tag-violet-ink: #563cae;
+  --tag-violet-dot: #7c5cff;
+  --tag-violet-border: #e0d8ff;
+  --tag-amber-bg: #fff6e5;
+  --tag-amber-ink: #91560a;
+  --tag-amber-dot: #f2a020;
+  --tag-amber-border: #ffe6ba;
+  --tag-rose-bg: #fff0f4;
+  --tag-rose-ink: #a13655;
+  --tag-rose-dot: #ed7397;
+  --tag-rose-border: #ffd7e2;
+  --tag-slate-bg: #f1f4f9;
+  --tag-slate-ink: #4d5b70;
+  --tag-slate-dot: #94a3b8;
+  --tag-slate-border: #e1e8f1;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0b1120;
+  --surface: #111a2e;
+  --surface-soft: #131e35;
+  --surface-muted: #19253f;
+  --surface-glass: rgba(17, 26, 46, 0.8);
+  --ink: #edf2ff;
+  --ink-2: #b7c4da;
+  --ink-3: #92a1ba;
+  --border: rgba(172, 196, 255, 0.11);
+  --border-strong: rgba(172, 196, 255, 0.19);
+
+  --accent: #7ca7ff;
+  --accent-strong: #9bbcff;
+  --accent-ink: #9bbdff;
+  --accent-soft: rgba(81, 127, 245, 0.17);
+  --accent-soft-2: rgba(81, 127, 245, 0.25);
+  --accent-border: rgba(130, 165, 255, 0.28);
+  --focus-ring: #9bbdff;
+  --teal: #60d5c4;
+
+  --header-bg: rgba(11, 17, 32, 0.76);
+  --header-bg-scrolled: rgba(11, 17, 32, 0.9);
+  --header-shadow: 0 12px 32px -24px rgba(0, 0, 0, 0.9);
+  --nav-bg: rgba(17, 26, 46, 0.72);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 20px -14px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.22), 0 16px 34px -22px rgba(0, 0, 0, 0.65);
+  --shadow-md: 0 22px 50px -28px rgba(0, 0, 0, 0.8);
+  --shadow-lg: 0 32px 70px -30px rgba(0, 0, 0, 0.85);
+  --shadow-accent: 0 12px 28px -14px rgba(76, 127, 255, 0.55);
+
+  --gradient-accent: linear-gradient(135deg, #3565df 0%, #2b59d0 52%, #4050ca 100%);
+  --title-gradient: linear-gradient(110deg, #a3c3ff 0%, #7bdccf 50%, #b3a4ff 100%);
+  --hero-blob-1: radial-gradient(circle, rgba(73, 113, 228, 0.26), rgba(73, 113, 228, 0) 68%);
+  --hero-blob-2: radial-gradient(circle, rgba(48, 176, 164, 0.14), rgba(48, 176, 164, 0) 68%);
+  --section-tint-blue: rgba(25, 49, 95, 0.34);
+  --section-tint-teal: rgba(15, 53, 53, 0.28);
+
+  --card-cover-bg: linear-gradient(135deg, #17305a 0%, #232552 50%, #143e41 100%);
+  --card-cover-ink: #d3e2ff;
+  --card-cover-line: rgba(169, 198, 255, 0.24);
+  --card-cover-seal: rgba(9, 19, 40, 0.38);
+
+  --blueprint-bg: linear-gradient(150deg, #13233f 0%, #101d34 48%, #102f32 100%);
+  --blueprint-border: rgba(132, 164, 226, 0.2);
+  --blueprint-node: rgba(23, 39, 67, 0.82);
+  --blueprint-node-border: rgba(148, 180, 240, 0.16);
+  --blueprint-ink: #d2e1ff;
+  --blueprint-muted: #9eb1d1;
+  --blueprint-line: rgba(151, 177, 226, 0.22);
+  --blueprint-dot: rgba(151, 177, 226, 0.2);
+
+  --manifesto-bg: radial-gradient(circle at 96% 2%, rgba(91, 118, 203, 0.24), transparent 32%),
+    linear-gradient(145deg, #122444 0%, #1d2146 50%, #113538 100%);
+  --manifesto-border: rgba(130, 161, 231, 0.18);
+
+  --dao-bg: radial-gradient(circle at 14% 10%, rgba(58, 128, 115, 0.26), transparent 36%),
+    linear-gradient(145deg, #102e30 0%, #12243f 58%, #152240 100%);
+  --dao-border: rgba(113, 208, 190, 0.2);
+  --dao-ink: #8edece;
+
+  --contact-bg: radial-gradient(ellipse at 94% 8%, rgba(69, 104, 223, 0.3), transparent 40%),
+    radial-gradient(ellipse at 4% 96%, rgba(45, 170, 158, 0.16), transparent 38%),
+    linear-gradient(135deg, #111c32 0%, #12223e 52%, #101c34 100%);
+  --contact-border: rgba(140, 172, 238, 0.18);
+
+  --tag-blue-bg: rgba(72, 119, 255, 0.17);
+  --tag-blue-ink: #a9c5ff;
+  --tag-blue-dot: #6f9dff;
+  --tag-blue-border: rgba(124, 162, 255, 0.26);
+  --tag-teal-bg: rgba(23, 163, 143, 0.16);
+  --tag-teal-ink: #83dfd1;
+  --tag-teal-dot: #49c9b5;
+  --tag-teal-border: rgba(95, 207, 189, 0.24);
+  --tag-violet-bg: rgba(127, 95, 245, 0.18);
+  --tag-violet-ink: #c3afff;
+  --tag-violet-dot: #a78bfa;
+  --tag-violet-border: rgba(172, 148, 255, 0.26);
+  --tag-amber-bg: rgba(214, 146, 36, 0.16);
+  --tag-amber-ink: #ffd18a;
+  --tag-amber-dot: #f5b74b;
+  --tag-amber-border: rgba(247, 182, 81, 0.24);
+  --tag-rose-bg: rgba(209, 94, 127, 0.16);
+  --tag-rose-ink: #ffafc4;
+  --tag-rose-dot: #f28da9;
+  --tag-rose-border: rgba(246, 143, 171, 0.24);
+  --tag-slate-bg: rgba(139, 158, 190, 0.15);
+  --tag-slate-ink: #c2cfe3;
+  --tag-slate-dot: #9eb0cb;
+  --tag-slate-border: rgba(166, 182, 208, 0.22);
+}
