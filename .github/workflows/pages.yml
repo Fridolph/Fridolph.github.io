@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      inspect_ecs:
-        description: Collect a temporary Nginx/TLS inspection report
+      setup_home_domains:
+        description: Configure Nginx and TLS for fridolph.top + www.fridolph.top on ECS
         required: false
         type: boolean
         default: false
@@ -19,10 +19,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  inspect-ecs:
-    if: github.event_name == 'workflow_dispatch' && inputs.inspect_ecs == true
+  setup-home-domains:
+    if: github.event_name == 'workflow_dispatch' && inputs.setup_home_domains == true
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Check both homepage hosts resolve to ECS
+        env:
+          SERVER_IP: ${{ secrets.SERVER_IP }}
+        run: |
+          set -euo pipefail
+          for host in fridolph.top www.fridolph.top; do
+            ips="$(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | tr '\n' ' ')"
+            echo "$host -> ${ips:-<empty>}"
+            if ! grep -qw "$SERVER_IP" <<<"$ips"; then
+              echo "::error::$host does not resolve to the ECS IP yet. Update its DNS record first; no server changes were made."
+              exit 1
+            fi
+          done
       - name: Prepare SSH key
         env:
           SERVER_IP: ${{ secrets.SERVER_IP }}
@@ -30,11 +44,11 @@ jobs:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
           install -d -m 700 "$HOME/.ssh"
-          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ecs_read_key"
-          chmod 600 "$RUNNER_TEMP/ecs_read_key"
-          ssh-keygen -y -f "$RUNNER_TEMP/ecs_read_key" >/dev/null
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$RUNNER_TEMP/ecs_domain_key"
+          chmod 600 "$RUNNER_TEMP/ecs_domain_key"
+          ssh-keygen -y -f "$RUNNER_TEMP/ecs_domain_key" >/dev/null
           ssh-keyscan -T 10 -p "$SERVER_PORT" "$SERVER_IP" >> "$HOME/.ssh/known_hosts"
-      - name: Collect Nginx and TLS report
+      - name: Configure homepage Nginx site and certificate
         env:
           SERVER_IP: ${{ secrets.SERVER_IP }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
@@ -44,69 +58,12 @@ jobs:
             -o BatchMode=yes \
             -o StrictHostKeyChecking=accept-new \
             -o IdentitiesOnly=yes \
-            -i "$RUNNER_TEMP/ecs_read_key" \
+            -i "$RUNNER_TEMP/ecs_domain_key" \
             -p "$SERVER_PORT" \
-            "$SERVER_USER@$SERVER_IP" 'bash -s' > ecs-nginx-report.txt 2>&1 <<'REMOTE'
-          echo "=== meta ==="
-          date -u
-          hostname
-          uname -srm
-          nginx -v 2>&1
-          nginx -t 2>&1 || true
-
-          echo "=== nginx files ==="
-          find /etc/nginx -maxdepth 4 \( -type f -o -type l \) -printf '%M %u:%g %p -> %l\n' 2>/dev/null | sort
-
-          echo "=== nginx config ==="
-          nginx -T 2>&1 || true
-
-          echo "=== TLS directories ==="
-          for dir in /etc/nginx/ssl /etc/letsencrypt/live /etc/letsencrypt/renewal /root/.acme.sh /etc/ssl/private; do
-            if [ -e "$dir" ]; then
-              echo "--- $dir"
-              ls -la "$dir" 2>/dev/null
-              find "$dir" -maxdepth 2 \( -type f -o -type l \) -printf '%M %TY-%Tm-%Td %p -> %l\n' 2>/dev/null | sort
-            fi
-          done
-
-          echo "=== TLS automation ==="
-          command -v certbot || true
-          command -v acme.sh || true
-          ls -1 /root/.acme.sh 2>/dev/null | head -40 || true
-          systemctl list-timers --all 2>/dev/null | grep -Ei 'certbot|acme|renew|nginx' || true
-          crontab -l 2>/dev/null | grep -Ei 'certbot|acme|renew|nginx' || true
-
-          echo "=== certificate coverage ==="
-          for cert in /etc/letsencrypt/live/*/fullchain.pem; do
-            echo "--- $cert"
-            openssl x509 -in "$cert" -noout -subject -issuer -dates -ext subjectAltName 2>&1 || true
-          done
-
-          echo "=== renewal configs ==="
-          for conf in /etc/letsencrypt/renewal/fridolph.top.conf /etc/letsencrypt/renewal/blog.fridolph.top.conf /etc/letsencrypt/renewal/resume.fridolph.top.conf; do
-            if [ -f "$conf" ]; then
-              echo "--- $conf"
-              sed -n '1,120p' "$conf"
-            fi
-          done
-
-          echo "=== web roots ==="
-          ls -ld /home/fys-pages /home/fys-pages/index.html /home/fys-pages/assets 2>&1 || true
-          find /home /var/www /srv -maxdepth 2 -name index.html -printf '%h\n' 2>/dev/null | sort -u | head -60 || true
-
-          echo "=== listeners ==="
-          ss -ltnp 2>/dev/null | grep -E ':(80|443)\b' || true
-          REMOTE
-      - name: Upload report
-        uses: actions/upload-artifact@v4
-        with:
-          name: ecs-nginx-report
-          path: ecs-nginx-report.txt
-          if-no-files-found: error
-          retention-days: 2
+            "$SERVER_USER@$SERVER_IP" 'bash -s' < scripts/setup-home-domains.sh
 
   build:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.setup_home_domains != true
     runs-on: ubuntu-latest
     outputs:
       ecs_ready: ${{ steps.ecs.outputs.ready }}
