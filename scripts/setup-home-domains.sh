@@ -239,6 +239,7 @@ certbot_args=(
   --webroot
   --webroot-path "$SITE_ROOT"
   --cert-name "$CERT_NAME"
+  --key-type ecdsa
   --non-interactive
   --agree-tos
   --register-unsafely-without-email
