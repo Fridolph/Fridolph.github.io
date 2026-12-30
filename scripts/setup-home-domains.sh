@@ -213,7 +213,7 @@ if ! nginx -t; then
   rollback_site_conf
   die "HTTP 引导配置未通过 nginx -t"
 fi
-systemctl reload nginx
+reload_nginx
 log "已启用临时 HTTP 站点，开始签发证书"
 
 # 旧证书（含 blog.fridolph.top 的共享 SAN）已过期；这里仅续签主页需要的两个名字。
@@ -255,7 +255,7 @@ if ! nginx -t; then
   rollback_site_conf
   die "完整 Nginx 配置未通过校验"
 fi
-systemctl reload nginx
+reload_nginx
 log "已启用 HTTPS 站点并重载 Nginx"
 
 for host in "${HOSTS[@]}"; do
