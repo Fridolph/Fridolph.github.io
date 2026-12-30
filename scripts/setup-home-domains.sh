@@ -183,7 +183,7 @@ conflicts="$(
             }
           }
         ' "$file"
-      done
+      done || true
 )"
 [[ -z "$conflicts" ]] || die "其他 Nginx 配置已声明目标域名，已停止：$conflicts"
 
