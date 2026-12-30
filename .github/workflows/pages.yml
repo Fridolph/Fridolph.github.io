@@ -10,6 +10,14 @@ on:
         required: false
         type: boolean
         default: false
+      homepage_hosts:
+        description: Which homepage hosts to configure (apex-only is useful while www DNS is pending)
+        required: false
+        type: choice
+        default: both
+        options:
+          - both
+          - apex-only
 
 permissions:
   contents: read
@@ -24,12 +32,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check both homepage hosts resolve to ECS
+      - name: Check target homepage hosts resolve to ECS
         env:
           SERVER_IP: ${{ secrets.SERVER_IP }}
+          HOMEPAGE_HOSTS: ${{ inputs.homepage_hosts }}
         run: |
           set -euo pipefail
-          for host in fridolph.top www.fridolph.top; do
+          hosts=(fridolph.top www.fridolph.top)
+          if [[ "$HOMEPAGE_HOSTS" == "apex-only" ]]; then
+            hosts=(fridolph.top)
+          fi
+          for host in "${hosts[@]}"; do
             ips="$(getent ahostsv4 "$host" | awk '{print $1}' | sort -u | tr '\n' ' ')"
             echo "$host -> ${ips:-<empty>}"
             if ! grep -qw "$SERVER_IP" <<<"$ips"; then
@@ -53,6 +66,7 @@ jobs:
           SERVER_IP: ${{ secrets.SERVER_IP }}
           SERVER_USER: ${{ secrets.SERVER_USER }}
           SERVER_PORT: ${{ secrets.SERVER_PORT || '22' }}
+          HOMEPAGE_HOSTS: ${{ inputs.homepage_hosts }}
         run: |
           ssh \
             -o BatchMode=yes \
@@ -60,7 +74,7 @@ jobs:
             -o IdentitiesOnly=yes \
             -i "$RUNNER_TEMP/ecs_domain_key" \
             -p "$SERVER_PORT" \
-            "$SERVER_USER@$SERVER_IP" 'bash -s' < scripts/setup-home-domains.sh
+            "$SERVER_USER@$SERVER_IP" "HOMEPAGE_HOSTS='${HOMEPAGE_HOSTS}' bash -s" < scripts/setup-home-domains.sh
 
   build:
     if: github.ref == 'refs/heads/main' && inputs.setup_home_domains != true

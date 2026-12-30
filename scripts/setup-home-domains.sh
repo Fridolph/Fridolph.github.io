@@ -6,7 +6,8 @@
 # /etc/letsencrypt/live/fridolph.top/ 这一张证书。不会改动现有
 # blog / resume / interview 等 server 块，也不会删除任何既有文件。
 #
-# 运行前提：两条 DNS 均已指向本机（工作流会先在 runner 上预检）。
+# 运行前提：HOMEPAGE_HOSTS 覆盖的域名均已指向本机（工作流会先在 runner 上预检）。
+# HOMEPAGE_HOSTS=both 同时接管根域名与 www；apex-only 仅先接管根域名。
 
 set -Eeuo pipefail
 
@@ -22,6 +23,7 @@ readonly STAMP
 readonly BACKUP_DIR="/root/homepage-domains-backup-${STAMP}"
 TMP_CONF="$(mktemp)"
 readonly TMP_CONF
+HOMEPAGE_HOSTS="${HOMEPAGE_HOSTS:-both}"
 
 log() {
   printf '[home-domains] %s\n' "$*"
@@ -31,6 +33,16 @@ die() {
   printf '[home-domains] ERROR: %s\n' "$*" >&2
   exit 1
 }
+
+case "$HOMEPAGE_HOSTS" in
+  both) HOSTS=("$DOMAIN_PRIMARY" "$DOMAIN_WWW") ;;
+  apex-only) HOSTS=("$DOMAIN_PRIMARY") ;;
+  *) die "HOMEPAGE_HOSTS 必须是 both 或 apex-only" ;;
+esac
+readonly HOMEPAGE_HOSTS
+readonly -a HOSTS
+SERVER_NAMES="${HOSTS[*]}"
+readonly SERVER_NAMES
 
 cleanup() {
   rm -f "$TMP_CONF"
@@ -54,13 +66,13 @@ reload_nginx() {
 }
 
 write_http_conf() {
-  cat > "$TMP_CONF" <<'NGINX'
+  sed "s|__SERVER_NAMES__|${SERVER_NAMES}|g" > "$TMP_CONF" <<'NGINX'
 # Managed by Fridolph.github.io scripts/setup-home-domains.sh
 # Temporary HTTP-only block while the certificate is being issued.
 server {
     listen 80;
     listen [::]:80;
-    server_name fridolph.top www.fridolph.top;
+    server_name __SERVER_NAMES__;
 
     root /home/fys-pages;
     index index.html;
@@ -78,13 +90,13 @@ NGINX
 }
 
 write_tls_conf() {
-  cat > "$TMP_CONF" <<'NGINX'
+  sed "s|__SERVER_NAMES__|${SERVER_NAMES}|g" > "$TMP_CONF" <<'NGINX'
 # Managed by Fridolph.github.io scripts/setup-home-domains.sh
-# Only serves fridolph.top and www.fridolph.top; other server blocks are separate.
+# Only handles the hostnames in this file; other server blocks are separate.
 server {
     listen 80;
     listen [::]:80;
-    server_name fridolph.top www.fridolph.top;
+    server_name __SERVER_NAMES__;
 
     location ^~ /.well-known/acme-challenge/ {
         root /home/fys-pages;
@@ -100,7 +112,7 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name fridolph.top www.fridolph.top;
+    server_name __SERVER_NAMES__;
 
     ssl_certificate /etc/letsencrypt/live/fridolph.top/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/fridolph.top/privkey.pem;
@@ -197,17 +209,21 @@ log "已启用临时 HTTP 站点，开始签发证书"
 
 # 旧证书（含 blog.fridolph.top 的共享 SAN）已过期；这里仅续签主页需要的两个名字。
 # blog.fridolph.top 有自己独立的证书与 server 块，不受影响。
-if ! certbot certonly \
-  --webroot \
-  --webroot-path "$SITE_ROOT" \
-  --cert-name "$CERT_NAME" \
-  -d "$DOMAIN_PRIMARY" \
-  -d "$DOMAIN_WWW" \
-  --non-interactive \
-  --agree-tos \
-  --register-unsafely-without-email \
-  --expand \
-  --force-renewal; then
+certbot_args=(
+  certonly
+  --webroot
+  --webroot-path "$SITE_ROOT"
+  --cert-name "$CERT_NAME"
+  --non-interactive
+  --agree-tos
+  --register-unsafely-without-email
+  --expand
+  --force-renewal
+)
+for domain in "${HOSTS[@]}"; do
+  certbot_args+=(-d "$domain")
+done
+if ! certbot "${certbot_args[@]}"; then
   log "证书签发失败，回滚 Nginx 配置"
   rollback_site_conf
   die "certbot 未能签发证书；未切换 HTTPS"
@@ -218,9 +234,10 @@ fi
 openssl x509 -in "$CERT_LIVE/fullchain.pem" -noout -checkend 864000 >/dev/null \
   || die "新证书有效期不足 10 天，已停止"
 cert_san="$(openssl x509 -in "$CERT_LIVE/fullchain.pem" -noout -ext subjectAltName)"
-grep -qF "DNS:${DOMAIN_PRIMARY}" <<<"$cert_san" || die "证书不包含 ${DOMAIN_PRIMARY}"
-grep -qF "DNS:${DOMAIN_WWW}" <<<"$cert_san" || die "证书不包含 ${DOMAIN_WWW}"
-log "证书已签发并覆盖两个域名；有效期至 $(openssl x509 -in "$CERT_LIVE/fullchain.pem" -noout -enddate | sed 's/^notAfter=//')"
+for domain in "${HOSTS[@]}"; do
+  grep -qF "DNS:${domain}" <<<"$cert_san" || die "证书不包含 ${domain}"
+done
+log "证书已签发并覆盖 ${HOSTS[*]}；有效期至 $(openssl x509 -in "$CERT_LIVE/fullchain.pem" -noout -enddate | sed 's/^notAfter=//')"
 
 write_tls_conf
 install -m 644 "$TMP_CONF" "$SITE_CONF"
@@ -232,7 +249,7 @@ fi
 systemctl reload nginx
 log "已启用 HTTPS 站点并重载 Nginx"
 
-for host in "$DOMAIN_PRIMARY" "$DOMAIN_WWW"; do
+for host in "${HOSTS[@]}"; do
   http_code="$(
     curl -sS --noproxy '*' -o /dev/null -w '%{http_code}' --max-time 15 \
       --resolve "${host}:80:127.0.0.1" "http://${host}/"
@@ -258,4 +275,4 @@ else
   die "certbot renew --dry-run 未通过；站点已启用，但需要修复续签后才能收尾"
 fi
 
-log "完成：${DOMAIN_PRIMARY} / ${DOMAIN_WWW} 已由独立 Nginx 站点提供服务"
+log "完成：${HOSTS[*]} 已由独立 Nginx 站点提供服务"
